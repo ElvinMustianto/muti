@@ -1,0 +1,32 @@
+<div style="max-width:700px; margin:40px auto; font-family:Arial;">
+    <h2>🔬 Perbandingan Crop Manual</h2>
+    <p>Pilih subjek untuk melihat hasil similarity setelah cropping manual:</p>
+    <a href="?subjek=alya"><button>Alya</button></a>
+    <a href="?subjek=ira"><button>Ira</button></a>
+    <a href="?subjek=fian"><button>Fian</button></a>
+    <a href="?subjek=dida"><button>Dida</button></a>
+
+    {% if hasil %}
+    <h3 style="margin-top:30px;">Hasil untuk: {{ subjek_terpilih|capfirst }}</h3>
+    <table style="width:100%; border-collapse:collapse;">
+        <tr style="background:#f1f2f6;">
+            <th style="padding:8px; text-align:left;">Foto</th>
+            <th style="padding:8px;">Nama File</th>
+            <th style="padding:8px;">Similarity</th>
+        </tr>
+        {% for h in hasil %}
+        <tr style="border-bottom:1px solid #eee;">
+            <td style="padding:8px;"><img src="{{ h.url_foto_asli|default:h.url_foto_crop }}" width="80" style="border-radius:6px;"></td>
+            <td style="padding:8px;">{{ h.nama_file }}</td>
+            <td style="padding:8px; font-weight:bold;">
+                {% if h.similarity > 50 %}
+                    <span style="color: #27ae60;">{{ h.similarity }}%</span>
+                {% else %}
+                    <span style="color: #e74c3c;">{{ h.similarity }}%</span>
+                {% endif %}threshold bera
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% endif %}
+</div>

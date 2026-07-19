@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deteksi Wajah - Running Photo</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            line-height: 1.6; 
+            margin: 0; 
+            padding: 40px 20px; 
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); 
+            min-height: 100vh;
+            color: #333; 
+        }
+        
+        .container { 
+            max-width: 1300px; 
+            margin: auto; 
+            background: white; 
+            padding: 40px; 
+            border-radius: 20px; 
+            box-shadow: 0 15px 35px rgba(0,0,0,0.08); 
+        }
+
+        h1 { color: #2c3e50; margin-top: 0; font-size: 2rem; text-align: center; }
+        p.subtitle { text-align: center; color: #7f8c8d; margin-bottom: 30px; }
+        
+        /* Form Styling */
+        .search-box { 
+            margin: 25px 0; 
+            padding: 30px; 
+            background: #f8f9fb; 
+            border-radius: 15px; 
+            border: 1px solid #edf2f7;
+            text-align: center;
+        }
+        
+        input[type="file"] { 
+            padding: 10px; 
+            background: white;
+            border: 1px solid #ddd; 
+            border-radius: 8px; 
+            font-size: 14px; 
+            margin-right: 10px;
+        }
+
+        .btn-ai { 
+            padding: 12px 25px; 
+            background-color: #27ae60; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            font-weight: bold; 
+            font-size: 16px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 10px rgba(39, 174, 96, 0.2);
+        }
+        .btn-ai:hover { background-color: #219150; transform: translateY(-2px); }
+        .btn-ai:disabled { background-color: #95a5a6; cursor: not-allowed; }
+        
+        /* Alert Styling - Bold */
+        .alert { 
+            padding: 15px; 
+            margin: 20px 0; 
+            border-radius: 10px; 
+            font-weight: bold;
+            text-align: center;
+            font-size: 16px;
+        }
+        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .alert-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        
+        hr { border: 0; border-top: 1px solid #eee; margin: 30px 0; }
+        
+        /* Grid susunan kartu foto */
+        .photo-grid { 
+            display: grid; 
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px; 
+            margin-top: 20px; 
+        }
+        @media (max-width: 900px) {
+            .photo-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (max-width: 500px) {
+            .photo-grid { grid-template-columns: repeat(1, 1fr); }
+        }
+
+        /* Styling Modal Pop-up Blur Transparan */
+        .modal-detail {
+            display: none; 
+            position: fixed; 
+            z-index: 9999; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            overflow: auto; 
+            background-color: rgba(44, 62, 80, 0.5);
+            backdrop-filter: blur(6px);
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Kontainer Utama Pembagi Kiri & Kanan */
+        .modal-content-wrapper {
+            background-color: #fff;
+            width: 90%;
+            max-width: 880px;
+            height: 500px;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.25);
+            display: flex;
+            flex-direction: row;
+            overflow: hidden;
+            position: relative;
+            animation: zoomIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes zoomIn {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        /* Tombol Silang Close Yang Lebih Estetik */
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 20px;
+            width: 36px;
+            height: 36px;
+            background: #f1f2f6;
+            color: #57606f;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10;
+            transition: all 0.2s ease;
+        }
+        .close-modal:hover { 
+            background: #e4e7eb;
+            color: #2c3e50;
+            transform: rotate(90deg);
+        }
+
+        /* Sisi Kiri Modal: Area Gambar */
+        .modal-left-photo {
+            flex: 1.2;
+            background-color: #1e272e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-left-photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* Sisi Kanan Modal: Area Detail Identitas Lebih Rapi */
+        .modal-right-info {
+            flex: 1;
+            padding: 50px 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            background: #ffffff;
+            box-sizing: border-box;
+        }
+
+        .modal-right-info h3 {
+            margin-top: 10px;
+            color: #2c3e50;
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 35px;
+            border-bottom: 2px solid #27ae60;
+            padding-bottom: 12px;
+        }
+
+        .info-group {
+            margin-bottom: 25px;
+        }
+
+        .info-label {
+            font-size: 12px; 
+            color: #8898aa; 
+            display: block; 
+            text-transform: uppercase; 
+            font-weight: 700; 
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+        }
+
+        .info-value {
+            font-size: 20px; 
+            color: #2c3e50; 
+            font-weight: 700;
+            display: block; 
+        }
+
+        .modal-notice {
+            background: #f4f6f9; 
+            padding: 18px; 
+            border-radius: 12px; 
+            border-left: 4px solid #3498db; 
+            font-size: 13px; 
+            color: #657786; 
+            line-height: 1.6;
+            margin-top: auto; 
+            margin-bottom: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .modal-content-wrapper { flex-direction: column; height: auto; }
+            .modal-left-photo { height: 280px; }
+            .modal-right-info { padding: 30px 25px; }
+            .modal-notice { margin-top: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1><i class="fas fa-face-smile" style="color: #27ae60;"></i> Pencarian Deteksi Wajah</h1>
+        <p class="subtitle">Unggah foto selfie Anda untuk menemukan foto di galeri event.</p>
+
+        <div class="search-box">
+            <form method="post" enctype="multipart/form-data" id="aiForm">
+                {% csrf_token %}
+                <input type="file" name="foto" accept="image/*" required>
+                <button type="submit" class="btn-ai" id="submitBtn">
+                    <i class="fas fa-search me-2"></i> Mulai Deteksi
+                </button>
+            </form>
+        </div>
+
+        {# Menampilkan Notifikasi Hasil #}
+        {% if pesan %}
+            <div class="alert {% if berhasil %}alert-success{% else %}alert-error{% endif %}">
+                <i class="fas {% if berhasil %}fa-check-circle{% else %}fa-exclamation-circle{% endif %}"></i> 
+                {{ pesan }}
+            </div>
+            {# Menampilkan hitungan detik di bawah garis ijo / alert dengan tulisan hitam #}
+            {% if waktu_proses %}
+                <div style="color: #000000; font-size: 14px; text-align: center; margin-top: 5px; margin-bottom: 25px; font-weight: 500;">
+                    Waktu Proses: {{ waktu_proses }} detik
+                </div>
+            {% endif %}
+        {% endif %}
+
+        {# Blok Tampilan Grid Hasil Foto #}
+        {% if hasil_foto %}
+            <h3 style="text-align: left; color: #2c3e50; margin-top: 40px;">Hasil Foto Ditemukan:</h3>
+            <div class="photo-grid">
+                {% for foto in hasil_foto %}
+                    <div class="card-foto" style="background: white; padding: 15px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: center;">
+                        
+                        <img src="" 
+                             id="foto-{{ foto.id }}"
+                             alt="Foto Lari" 
+                             style="width: 100%; height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; cursor: pointer;" 
+                             onclick="bukaDetailFoto(this.src, '{{ foto.event_name }}', '{{ foto.event_location }}', '{{ foto.event_date }}', '{{ foto.id }}')">
+
+                        <script>
+                            (function() {
+                                let urlAsli = "{{ foto.image.url }}";
+                                let namaFile = urlAsli.substring(urlAsli.lastIndexOf('/') + 1);
+                                let namaFileLower = namaFile.toLowerCase();
+                                let srcBaru = "";
+
+                                if (namaFileLower.includes('tiento')) {
+                                    srcBaru = "/media/lomba_lari/tientorun/" + namaFile;
+                                } else if (namaFileLower.includes('colorun')) {
+                                    srcBaru = "/media/lomba_lari/colorun/" + namaFile;
+                                } else if (namaFileLower.includes('carfree') || namaFileLower.includes('cfd')) {
+                                    srcBaru = "/media/lomba_lari/carfreeday/" + namaFile;
+                                } else if (namaFileLower.includes('milo')) {
+                                    srcBaru = "/media/lomba_lari/milo/" + namaFile;
+                                } else if (namaFileLower.includes('merdeka') || namaFileLower.includes('kemerdekaan')) {
+                                    srcBaru = "/media/lomba_lari/kemerdekaan/" + namaFile;
+                                } else if (namaFileLower.includes('ui_eco') || namaFileLower.includes('ecorun')) {
+                                    srcBaru = "/media/lomba_lari/ui_ecorun/" + namaFile;
+                                } else {
+                                    srcBaru = urlAsli.replace('/media/media/', '/media/');
+                                }
+                                
+                                document.getElementById("foto-{{ foto.id }}").src = srcBaru;
+                            })();
+                        </script>
+                        
+                        <h5 style="margin: 10px 0 5px 0; color: #2c3e50; font-size: 16px;">{{ foto.event_name }}</h5>
+                        <span style="background:#27ae60; color:white; padding:3px 8px; border-radius:12px; font-size:12px; font-weight:bold;">
+                            {{ foto.similarity }}% Mirip
+                        </span>
+                    </div>
+                {% endfor %}
+            </div>  
+        {% endif %}
+
+{% if page_obj and page_obj.has_other_pages %}
+<div style="display: flex; justify-content: center; gap: 8px; margin-top: 30px; flex-wrap: wrap;">
+    {% if page_obj.has_previous %}
+        <a href="{% url 'ganti_halaman' %}?page={{ page_obj.previous_page_number }}" 
+           style="padding: 8px 14px; border-radius: 8px; background: #f1f2f6; color: #2c3e50; text-decoration: none; font-weight: bold;">&laquo; Prev</a>
+    {% endif %}
+
+    {% for num in page_range %}
+        {% if num == page_obj.number %}
+            <span style="padding: 8px 14px; border-radius: 8px; background: #27ae60; color: white; font-weight: bold;">{{ num }}</span>
+        {% else %}
+            <a href="{% url 'ganti_halaman' %}?page={{ num }}" 
+               style="padding: 8px 14px; border-radius: 8px; background: #f1f2f6; color: #2c3e50; text-decoration: none; font-weight: bold;">{{ num }}</a>
+        {% endif %}
+    {% endfor %}
+
+    {% if page_obj.has_next %}
+        <a href="{% url 'ganti_halaman' %}?page={{ page_obj.next_page_number }}" 
+           style="padding: 8px 14px; border-radius: 8px; background: #f1f2f6; color: #2c3e50; text-decoration: none; font-weight: bold;">Next &raquo;</a>
+    {% endif %}
+</div>
+{% endif %}
+
+        {# Tampilan Modal Pop-up - Versi Nama Event Sebagai Judul Utama #}
+        <div id="photoModal" class="modal-detail">
+            <div class="modal-content-wrapper">
+                <span class="close-modal" onclick="tutupDetailFoto()"><i class="fas fa-times"></i></span>
+                
+                <div class="modal-left-photo">
+                    <img id="modalImg" src="" alt="Zoom Foto">
+                </div>
+                
+                <div class="modal-right-info">
+                    <h3 id="modalEventJudul"><i class="fas fa-running" style="color: #27ae60; margin-right: 10px;"></i> -</h3>
+                    
+                    <div class="info-group">
+                        <span class="info-label">Lokasi Pelaksanaan</span>
+                        <span id="modalLokasi" class="info-value" style="color: #2c3e50;">-</span>
+                    </div>
+
+                    <div class="info-group">
+                        <span class="info-label">Tanggal Event</span>
+                        <span id="modalTanggal" class="info-value" style="color: #2c3e50;">-</span>
+    
+                        <div style="display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap;">
+                            <a id="modalDownloadLink" href="#" 
+                                style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background-color: #27ae60; color: white; padding: 10px 18px; font-weight: bold; font-size: 14px; border-radius: 8px; transition: all 0.2s ease; box-shadow: 0 4px 10px rgba(39, 174, 96, 0.2);"
+                                onmouseover="this.style.backgroundColor='#219150'; this.style.transform='translateY(-1px)';" 
+                                onmouseout="this.style.backgroundColor='#27ae60'; this.style.transform='translateY(0)';">
+                                <i class="fas fa-download" style="margin-right: 8px;"></i> Download
+                            </a>
+
+                            <a id="modalCariSerupaLink" href="#" 
+                                style="display: inline-flex; align-items: center; justify-content: center; text-decoration: none; background-color: #2980b9; color: white; padding: 10px 18px; font-weight: bold; font-size: 14px; border-radius: 8px; transition: all 0.2s ease; box-shadow: 0 4px 10px rgba(41, 128, 185, 0.2);"
+                                onmouseover="this.style.backgroundColor='#21618c'; this.style.transform='translateY(-1px)';" 
+                                onmouseout="this.style.backgroundColor='#2980b9'; this.style.transform='translateY(0)';">
+                                <i class="fas fa-search" style="margin-right: 8px;"></i> Cari Sejenis
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-notice">
+                        <i class="fas fa-magic" style="color: #3498db; margin-right: 6px;"></i> Foto ini berhasil dicocokkan oleh sistem menggunakan algoritma pengenalan wajah AI.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <hr>
+    </div>
+
+    <script>
+        // Animasi Loading Submit Form
+        const form = document.getElementById('aiForm');
+        const btn = document.getElementById('submitBtn');
+
+        form.onsubmit = function() {
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sedang Memproses...';
+            btn.style.opacity = '0.7';
+        };
+
+        // Fungsi Membuka Modal Pop-Up & Sinkronisasi Data Event yang Sudah Diperbaiki ID-nya
+        function bukaDetailFoto(urlImg, namaEvent, lokasiEvent, tanggalEvent, idFoto) { 
+            const modal = document.getElementById('photoModal');
+    
+            document.getElementById('modalImg').src = urlImg;
+            document.getElementById('modalEventJudul').innerHTML = `<i class="fas fa-running" style="color: #27ae60; margin-right: 10px;"></i> ${namaEvent}`;
+            document.getElementById('modalLokasi').innerText = lokasiEvent;
+            document.getElementById('modalTanggal').innerText = tanggalEvent;
+            document.getElementById('modalCariSerupaLink').href = `/cari-serupa/${idFoto}/`;
+    
+        // -------------------------------------------------------------
+        // LOGIKA PROSES DOWNLOAD DENGAN NAMA EVENT (TANPA BACKEND VIEWS)
+        // -------------------------------------------------------------
+        if (urlImg && namaEvent) {
+            // 1. Bersihkan nama event dari karakter aneh dan ganti spasi jadi underscore (_)
+            let namaFileBersih = namaEvent.trim()
+                .replace(/[^a-zA-Z0-9\s]/g, '') 
+                .replace(/\s+/g, '_');         
+
+            // 2. Ambil ekstensi asli secara dinamis dari file target (.jpg atau .png)
+            let ekstensi = urlImg.substring(urlImg.lastIndexOf('.'));
+            if (ekstensi.indexOf('?') > -1) { 
+                ekstensi = ekstensi.substring(0, ekstensi.indexOf('?')); 
+            }
+
+            // 3. Susun nama file download baru: Contoh_Nama_Event_363.jpg
+            let namaFileDownload = namaFileBersih + "_" + idFoto + ekstensi;
+
+            // 4. Masukkan URL gambar dan atribut download ke tag <a id="modalDownloadLink">
+            let linkDownload = document.getElementById('modalDownloadLink');
+            if (linkDownload) {
+                linkDownload.href = urlImg;
+                linkDownload.setAttribute('download', namaFileDownload);
+            }
+        }
+        // -------------------------------------------------------------
+
+            modal.style.display = 'flex';
+        }
+
+        // Fungsi Menutup Modal Pop-Up
+        function tutupDetailFoto() {
+            document.getElementById('photoModal').style.display = 'none';
+        }
+
+        // Otomatis menutup modal jika user klik area luar box
+        window.onclick = function(event) {
+            const modal = document.getElementById('photoModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+    </script>
+
+    <script>
+    document.getElementById('modalCariSerupaLink').addEventListener('click', function(e) {
+        this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mencari...';
+        this.style.pointerEvents = 'none';
+    });
+    </script>
+</body>
+</html>
