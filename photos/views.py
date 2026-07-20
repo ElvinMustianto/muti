@@ -454,39 +454,67 @@ def demo_crop_manual(request):
     }
 
     hasil = None
+    error = None
+
     if subjek_terpilih and subjek_terpilih in data_config:
-        cfg = data_config[subjek_terpilih]
-        folder = os.path.join(settings.MEDIA_ROOT, 'demo_crop_manual', subjek_terpilih)
-        selfie_path = os.path.join(folder, cfg['selfie'])
+        try:
+            cfg = data_config[subjek_terpilih]
+            folder = os.path.join(settings.MEDIA_ROOT, 'demo_crop_manual', subjek_terpilih)
+            selfie_path = os.path.join(folder, cfg['selfie'])
 
-        selfie_hasil = DeepFace.represent(img_path=selfie_path, model_name='Facenet', detector_backend='skip', enforce_detection=False)
-        selfie_vec = l2_normalize(np.array(selfie_hasil[0]['embedding'], dtype=np.float32))
+            if not os.path.exists(selfie_path):
+                error = f"File selfie tidak ditemukan: {cfg['selfie']}"
+            else:
+                # Ekstrak selfie
+                selfie_hasil = DeepFace.represent(
+                    img_path=selfie_path,
+                    model_name='Facenet',
+                    detector_backend='skip',
+                    enforce_detection=False
+                )
+                selfie_vec = l2_normalize(np.array(selfie_hasil[0]['embedding'], dtype=np.float32))
 
-        hasil = []
-        for f in cfg['foto']:
-            r = DeepFace.represent(img_path=os.path.join(folder, f), model_name='Facenet', detector_backend='skip', enforce_detection=False)
-            vec = l2_normalize(np.array(r[0]['embedding'], dtype=np.float32))
-            cos_sim = np.dot(selfie_vec, vec) / (np.linalg.norm(selfie_vec) * np.linalg.norm(vec))
+                hasil = []
+                for f in cfg['foto']:
+                    foto_path = os.path.join(folder, f)
+                    if not os.path.exists(foto_path):
+                        continue
 
-            # Ambil ID dari nama file crop (misal manual_1074.jpg -> 1074), tarik foto ASLI dari database
-            match = re.search(r'manual_(\d+)', f)
-            url_foto_asli = None
-            if match:
-                photo_id_asli = int(match.group(1))
-                photo_asli = PhotoEvent.objects.filter(id=photo_id_asli).first()
-                if photo_asli and photo_asli.image:
-                    url_foto_asli = photo_asli.image.url
+                    # Ekstrak embedding dari foto CROP
+                    r = DeepFace.represent(
+                        img_path=foto_path,
+                        model_name='Facenet',
+                        detector_backend='skip',
+                        enforce_detection=False
+                    )
+                    vec = l2_normalize(np.array(r[0]['embedding'], dtype=np.float32))
+                    cos_sim = np.dot(selfie_vec, vec) / (np.linalg.norm(selfie_vec) * np.linalg.norm(vec))
 
-            hasil.append({
-                'nama_file': f,
-                'similarity': round(cos_sim * 100, 1),
-                'jarak': round(1 - cos_sim, 4),
-                'url_foto_crop': f'/media/demo_crop_manual/{subjek_terpilih}/{f}',
-                'url_foto_asli': url_foto_asli,
-            })
-        hasil.sort(key=lambda x: -x['similarity'])
+                    # Ambil ID dari nama file crop (manual_1074.jpg -> 1074)
+                    match = re.search(r'manual_(\d+)', f)
+                    url_foto_asli = None
+                    if match:
+                        photo_id_asli = int(match.group(1))
+                        photo_asli = PhotoEvent.objects.filter(id=photo_id_asli).first()
+                        if photo_asli and photo_asli.image:
+                            url_foto_asli = photo_asli.image.url  # ← FOTO ASLI (utuh)
+
+                    hasil.append({
+                        'nama_file': f,
+                        'similarity': round(cos_sim * 100, 1),
+                        'jarak': round(1 - cos_sim, 4),
+                        # ✅ TAMPILKAN FOTO CROP
+                        'url_foto_crop': f'/media/demo_crop_manual/{subjek_terpilih}/{f}',
+                        # ✅ LINK KE FOTO ASLI (utuh)
+                        'url_foto_asli': url_foto_asli,
+                    })
+                hasil.sort(key=lambda x: -x['similarity'])
+
+        except Exception as e:
+            error = f"Terjadi kesalahan: {str(e)}"
 
     return render(request, 'photos/demo_crop_manual.html', {
         'subjek_terpilih': subjek_terpilih,
         'hasil': hasil,
+        'error': error,
     })
