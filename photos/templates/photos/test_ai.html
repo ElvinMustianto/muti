@@ -241,19 +241,23 @@
             </form>
         </div>
 
+        {# Bagian Waktu Proses - Diubah Kontainernya Agar Bisa Dikontrol Realtime #}
+        <div id="waktuProsesContainer" class="{% if not waktu_proses and not pesan %}d-none{% endif %}" style="color: #000000; font-size: 14px; text-align: center; margin-top: 5px; margin-bottom: 25px; font-weight: 500;">
+            Waktu Proses: <span id="angkaStopwatch">{% if waktu_proses %}{{ waktu_proses }}{% else %}0.00{% endif %}</span> detik
+            {% if t1 and t2 %}
+                <span style="color:#7f8c8d; font-weight:400;">(T1: {{ t1 }} + T2: {{ t2 }})</span>
+            {% elif t1 and not t2 %}
+                <span style="color:#7f8c8d; font-weight:400;">(Dari Cache — T1: {{ t1 }})</span>
+            {% endif %}
+        </div>
+
         {# Menampilkan Notifikasi Hasil #}
         {% if pesan %}
-            <div class="alert {% if berhasil %}alert-success{% else %}alert-error{% endif %}">
+            <div id="djangoAlertBox" class="alert {% if berhasil %}alert-success{% else %}alert-error{% endif %}">
                 <i class="fas {% if berhasil %}fa-check-circle{% else %}fa-exclamation-circle{% endif %}"></i> 
                 {{ pesan }}
             </div>
-            {# Menampilkan hitungan detik di bawah garis ijo / alert dengan tulisan hitam #}
-            {% if waktu_proses %}
-                <div style="color: #000000; font-size: 14px; text-align: center; margin-top: 5px; margin-bottom: 25px; font-weight: 500;">
-                    Waktu Proses: {{ waktu_proses }} detik
-                </div>
-            {% endif %}
-        {% endif %}
+        {% endif %}    
 
         {# Blok Tampilan Grid Hasil Foto #}
         {% if hasil_foto %}
@@ -327,7 +331,7 @@
 </div>
 {% endif %}
 
-        {# Tampilan Modal Pop-up - Versi Nama Event Sebagai Judul Utama #}
+        {# Tampilan Modal Pop-up - Versi Nama Event #}
         <div id="photoModal" class="modal-detail">
             <div class="modal-content-wrapper">
                 <span class="close-modal" onclick="tutupDetailFoto()"><i class="fas fa-times"></i></span>
@@ -380,10 +384,31 @@
         const form = document.getElementById('aiForm');
         const btn = document.getElementById('submitBtn');
 
+        let timerInterval;
+
         form.onsubmit = function() {
+            // 1. Kunci tombol utama
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sedang Memproses...';
             btn.style.opacity = '0.7';
+
+            // 2. Sembunyikan box alert lama
+            const oldAlert = document.getElementById('djangoAlertBox');
+            if (oldAlert) oldAlert.style.display = 'none';
+
+            // 3. Tampilkan kontainer stopwatch dan PAKSA angka balik ke 0.00 saat klik Mulai Cari
+            const container = document.getElementById('waktuProsesContainer');
+            const angkaDisplay = document.getElementById('angkaStopwatch');
+            
+            angkaDisplay.innerText = "0.00";
+            container.style.display = 'block';
+
+            // 4. Jalankan hitungan maju secara realtime
+            let startTime = Date.now();
+            timerInterval = setInterval(function () {
+                let elapsedTime = (Date.now() - startTime) / 1000;
+                    document.getElementById('angkaStopwatch').innerText = elapsedTime.toFixed(2);
+            }, 50);
         };
 
         // Fungsi Membuka Modal Pop-Up & Sinkronisasi Data Event yang Sudah Diperbaiki ID-nya

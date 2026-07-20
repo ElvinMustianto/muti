@@ -1,4 +1,5 @@
 import os
+import re
 import cv2
 import time
 import numpy as np
@@ -72,8 +73,6 @@ def set_event_metadata(photo):
         photo.event_name = "Vokasi UI ECO Run"
         photo.event_location = "Vokasi Universitas Indonesia, Depok"
         photo.event_date = "5 April 2026"
-
-
 def get_page_range(page_obj, window=1):
     """Menghasilkan daftar nomor halaman di sekitar halaman aktif, misal [2,3,4]."""
     current = page_obj.number
@@ -131,7 +130,7 @@ def test_ai(request):
         file_hash = hashlib.md5(file_info_string.encode('utf-8')).hexdigest()
 
         # THRESHOLD TESTING (0.35 KETAT, 0.50 TENGAH, 0.86-0.90 LONGGAR)
-        threshold_real = 0.81
+        threshold_real = 0.50
 
         cache_key = f"ai_search_{file_hash}_{threshold_real}"
 
@@ -147,6 +146,9 @@ def test_ai(request):
         hasil_foto = []
         pesan = ""
         berhasil = False
+        waktu_total = 0
+        t1 = 0
+        t2 = 0
 
         try:
             # ====================================================================
@@ -177,7 +179,7 @@ def test_ai(request):
                 paginator = Paginator(hasil_foto, 12)
                 page_obj = paginator.get_page(1)
 
-                pesan = f"Berhasil! Ditemukan {len(hasil_foto)} wajah yang terdeteksi."
+                pesan = f"Berhasil! Ditemukan {len(hasil_foto)} foto yang paling mirip. (Dari Cache)"
                 berhasil = True
                 return render(request, 'photos/test_ai.html', {
                     'pesan': pesan,
@@ -186,6 +188,8 @@ def test_ai(request):
                     'page_range': get_page_range(page_obj),
                     'hasil_foto': page_obj.object_list,
                     'waktu_proses': t1,
+                    't1': t1,
+                    't2': None,
                 })
 
             else:
@@ -216,7 +220,7 @@ def test_ai(request):
                 for wajah in semua_wajah_db:
                     photo_obj = photos_map.get(wajah.photo_id)
                     if photo_obj is None:
-                        # Data yatim (foto induk sudah terhapus) -> lewati, jangan crash
+            
                         continue
 
                     db_vec = np.frombuffer(wajah.embedding_data, dtype=np.float32).copy()
@@ -258,20 +262,24 @@ def test_ai(request):
                     hasil_foto.append(photo)
 
                 # ====================================================================
+                # HITUNG T2 & WAKTU TOTAL (SELALU DIHITUNG, BAIK ADA HASIL MAUPUN TIDAK)
+                # ====================================================================
+                t2 = round(time.time() - t2_mulai, 4)
+                waktu_total = round(t1 + t2, 4)
+
+                # ====================================================================
                 # [POIN 3]: SIMPAN HASIL (ID + SIMILARITY) KE REDIS (DURASI 140 HARI)
                 # ====================================================================
                 if hasil_foto:
-                    t2 = round(time.time() - t2_mulai, 4)
-                    waktu_total = round(t1 + t2, 4)
                     match_data = [{'id': photo.id, 'similarity': photo.similarity} for photo in hasil_foto]
-                    cache.set(cache_key, match_data, 12096000)
+                    cache.set(cache_key, match_data, 12)
                 # ====================================================================
 
                 if hasil_foto:
                     paginator = Paginator(hasil_foto, 12)
                     page_obj = paginator.get_page(1)
 
-                    pesan = f"Berhasil! Ditemukan {len(hasil_foto)} wajah yang terdeteksi. "
+                    pesan = f"Berhasil! Ditemukan {len(hasil_foto)} foto yang paling mirip. (Pencarian Baru)"
                     berhasil = True
                     return render(request, 'photos/test_ai.html', {
                         'pesan': pesan,
@@ -279,7 +287,9 @@ def test_ai(request):
                         'page_obj': page_obj,
                         'page_range': get_page_range(page_obj),
                         'hasil_foto': page_obj.object_list,
-                        'waktu_proses': waktu_total,
+                        'waktu_proses': t1,
+                        't1': t1,
+                        't2': None,
                     })
                 else:
                     pesan = "Wajah Anda terdeteksi, namun tidak ditemukan di galeri event manapun."
@@ -287,6 +297,7 @@ def test_ai(request):
         except Exception as e:
             print(f"Error AI: {e}")
             pesan = "Terjadi kesalahan sistem."
+            waktu_total = 0
 
         finally:
             if os.path.exists(full_path):
@@ -295,7 +306,10 @@ def test_ai(request):
         return render(request, 'photos/test_ai.html', {
             'pesan': pesan,
             'berhasil': berhasil,
-            'hasil_foto': hasil_foto
+            'hasil_foto': hasil_foto,
+            'waktu_proses': waktu_total,
+            't1': t1,
+            't2': t2,
         })
 
     return render(request, 'photos/test_ai.html')
@@ -311,6 +325,7 @@ def cari_serupa(request, photo_id):
     t1_mulai = time.time()
     cached_data = cache.get(cache_key)
     t1 = round(time.time() - t1_mulai, 4)
+    t2 = None
 
     if cached_data:
         similarity_map = {item['id']: item['similarity'] for item in cached_data}
@@ -363,6 +378,8 @@ def cari_serupa(request, photo_id):
         'page_range': get_page_range(page_obj),
         'hasil_foto': page_obj.object_list,
         'waktu_proses': waktu_proses,
+        't1': t1,
+        't2': t2,
     })
 
 
@@ -401,6 +418,7 @@ def ganti_halaman(request):
         'page_range': get_page_range(page_obj),
         'hasil_foto': page_obj.object_list,
     })
+
 
 # ==========================================
 # 3. FUNGSI PENGALIHAN URL
@@ -449,11 +467,22 @@ def demo_crop_manual(request):
             r = DeepFace.represent(img_path=os.path.join(folder, f), model_name='Facenet', detector_backend='skip', enforce_detection=False)
             vec = l2_normalize(np.array(r[0]['embedding'], dtype=np.float32))
             cos_sim = np.dot(selfie_vec, vec) / (np.linalg.norm(selfie_vec) * np.linalg.norm(vec))
+
+            # Ambil ID dari nama file crop (misal manual_1074.jpg -> 1074), tarik foto ASLI dari database
+            match = re.search(r'manual_(\d+)', f)
+            url_foto_asli = None
+            if match:
+                photo_id_asli = int(match.group(1))
+                photo_asli = PhotoEvent.objects.filter(id=photo_id_asli).first()
+                if photo_asli and photo_asli.image:
+                    url_foto_asli = photo_asli.image.url
+
             hasil.append({
                 'nama_file': f,
                 'similarity': round(cos_sim * 100, 1),
                 'jarak': round(1 - cos_sim, 4),
-                'url_foto': f'/media/demo_crop_manual/{subjek_terpilih}/{f}',
+                'url_foto_crop': f'/media/demo_crop_manual/{subjek_terpilih}/{f}',
+                'url_foto_asli': url_foto_asli,
             })
         hasil.sort(key=lambda x: -x['similarity'])
 
