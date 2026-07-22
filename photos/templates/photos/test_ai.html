@@ -11,41 +11,69 @@
             line-height: 1.6; 
             margin: 0; 
             padding: 40px 20px; 
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); 
+            background: linear-gradient(135deg, #4ade80 0%, #16a34a 40%, #064e3b 100%); 
             min-height: 100vh;
-            color: #333; 
+            color: white; 
         }
-        
+
         .container { 
             max-width: 1300px; 
             margin: auto; 
-            background: white; 
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             padding: 40px; 
             border-radius: 20px; 
             box-shadow: 0 15px 35px rgba(0,0,0,0.08); 
+        } 
+
+        h1 { 
+            color: white; 
+            margin-top: 0; 
+            font-size: 3.2rem; 
+            text-align: center; 
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+            
+        h3 {
+            text-align: left;
+            color: white;
+            margin-top: 40px;
+            font-size: 1.5rem;
+            font-weight: 600;
         }
 
-        h1 { color: #2c3e50; margin-top: 0; font-size: 2rem; text-align: center; }
-        p.subtitle { text-align: center; color: #7f8c8d; margin-bottom: 30px; }
+        p.subtitle { text-align: center; color: rgba(255, 255, 255, 0.85); margin-bottom: 30px; }
         
-        /* Form Styling */
+            /* Form Styling */
         .search-box { 
             margin: 25px 0; 
             padding: 30px; 
-            background: #f8f9fb; 
+            background: rgba(255, 255, 255, 0.20);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
             border-radius: 15px; 
-            border: 1px solid #edf2f7;
-            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            text-align: center; 
         }
-        
+
         input[type="file"] { 
-            padding: 10px; 
-            background: white;
-            border: 1px solid #ddd; 
-            border-radius: 8px; 
+            padding: 10px 16px; 
+            background: #ffffff;
+            color: #1a1a1a;
+            border-radius: 10px; 
             font-size: 14px; 
+            font-weight: 500;
             margin-right: 10px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(22, 163, 74, 0.15);
         }
+
+        input[type="file"]:hover {
+            background: #f0fdf4;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+        }       
 
         .btn-ai { 
             padding: 12px 25px; 
@@ -71,8 +99,30 @@
             text-align: center;
             font-size: 16px;
         }
-        .alert-success { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
-        .alert-error { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+
+        .alert-success { 
+            background: rgba(22, 163, 74, 0.3);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #ffffff;
+            border: 2px solid #22c55e;
+            border-radius: 12px;
+            padding: 16px 20px;
+            font-weight: 600;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+
+        .alert-error { 
+            background: rgba(220, 38, 38, 0.3);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #ffffff;
+            border: 2px solid #ef4444;
+            border-radius: 12px;
+            padding: 16px 20px;
+            font-weight: 600;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
         
         hr { border: 0; border-top: 1px solid #eee; margin: 30px 0; }
         
@@ -90,6 +140,25 @@
             .photo-grid { grid-template-columns: repeat(1, 1fr); }
         }
 
+        /* Card Foto dengan efek hover */   
+        .card-foto { 
+            background: rgba(255, 255, 255, 0.18); 
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 15px; 
+            border-radius: 16px; 
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+
+        .card-foto:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.30);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
         /* Styling Modal Pop-up Blur Transparan */
         .modal-detail {
             display: none; 
@@ -228,7 +297,7 @@
 </head>
 <body>
     <div class="container">
-        <h1><i class="fas fa-face-smile" style="color: #27ae60;"></i> Pencarian Deteksi Wajah</h1>
+        <h1 style="font-size: 3.2rem; text-align: center; font-weight: 700; color: white;">Pencarian Deteksi Wajah</h1>
         <p class="subtitle">Unggah foto selfie Anda untuk menemukan foto di galeri event.</p>
 
         <div class="search-box">
@@ -242,7 +311,7 @@
         </div>
 
         {# Bagian Waktu Proses - Diubah Kontainernya Agar Bisa Dikontrol Realtime #}
-        <div id="waktuProsesContainer" class="{% if not waktu_proses and not pesan %}d-none{% endif %}" style="color: #000000; font-size: 14px; text-align: center; margin-top: 5px; margin-bottom: 25px; font-weight: 500;">
+        <div id="waktuProsesContainer" class="{% if not waktu_proses and not pesan %}d-none{% endif %}" style="color: white; font-size: 14px; text-align: center; margin-top: 5px; margin-bottom: 25px; font-weight: 500;">
             Waktu Proses: <span id="angkaStopwatch">{% if waktu_proses %}{{ waktu_proses }}{% else %}0.00{% endif %}</span> detik
             {% if t1 and t2 %}
                 <span style="color:#7f8c8d; font-weight:400;">(T1: {{ t1 }} + T2: {{ t2 }})</span>
@@ -261,10 +330,10 @@
 
         {# Blok Tampilan Grid Hasil Foto #}
         {% if hasil_foto %}
-            <h3 style="text-align: left; color: #2c3e50; margin-top: 40px;">Hasil Foto Ditemukan:</h3>
+           <h3>Hasil Foto Ditemukan:</h3>
             <div class="photo-grid">
                 {% for foto in hasil_foto %}
-                    <div class="card-foto" style="background: white; padding: 15px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); text-align: center;">
+                    <div class="card-foto">
                         
                         <img src="" 
                              id="foto-{{ foto.id }}"
@@ -299,8 +368,8 @@
                             })();
                         </script>
                         
-                        <h5 style="margin: 10px 0 5px 0; color: #2c3e50; font-size: 16px;">{{ foto.event_name }}</h5>
-                        <span style="background:#27ae60; color:white; padding:3px 8px; border-radius:12px; font-size:12px; font-weight:bold;">
+                        <h5 style="margin: 10px 0 5px 0; color: white; font-size: 16px;">{{ foto.event_name }}</h5>
+                        <span style="background:#16a34a; color:white; padding:5px 14px; border-radius:20px; font-size:15px; font-weight:bold; box-shadow: 0 2px 10px rgba(22,163,74,0.4); display:inline-block; margin-top:5px;">
                             {{ foto.similarity }}% Mirip
                         </span>
                     </div>

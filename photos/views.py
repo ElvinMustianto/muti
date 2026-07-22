@@ -16,6 +16,13 @@ from django.conf import settings
 def l2_normalize(x):
     return x / np.sqrt(np.maximum(np.sum(np.square(x), axis=-1, keepdims=True), 1e-6))
 
+# ============================================
+# KONSTANTA GLOBAL
+# ============================================
+THRESHOLD = 0.86
+ITEMS_PER_PAGE = 12
+CACHE_TIMEOUT = 3600
+
 # ==========================================
 # FUNGSI HELPER: RANKING PENCARIAN WAJAH (dipakai upload baru & cari-serupa)
 # ==========================================
@@ -129,8 +136,7 @@ def test_ai(request):
         import hashlib
         file_hash = hashlib.md5(file_info_string.encode('utf-8')).hexdigest()
 
-        # THRESHOLD TESTING (0.35 KETAT, 0.50 TENGAH, 0.86-0.90 LONGGAR)
-        threshold_real = 0.50
+        threshold_real = THRESHOLD
 
         cache_key = f"ai_search_{file_hash}_{threshold_real}"
 
@@ -179,7 +185,7 @@ def test_ai(request):
                 paginator = Paginator(hasil_foto, 12)
                 page_obj = paginator.get_page(1)
 
-                pesan = f"Berhasil! Ditemukan {len(hasil_foto)} foto yang paling mirip. (Dari Cache)"
+                pesan = f"Berhasil! Ditemukan {len(hasil_foto)} wajah yang paling mirip."
                 berhasil = True
                 return render(request, 'photos/test_ai.html', {
                     'pesan': pesan,
@@ -279,7 +285,7 @@ def test_ai(request):
                     paginator = Paginator(hasil_foto, 12)
                     page_obj = paginator.get_page(1)
 
-                    pesan = f"Berhasil! Ditemukan {len(hasil_foto)} foto yang paling mirip. (Pencarian Baru)"
+                    pesan = f"Berhasil! Ditemukan {len(hasil_foto)} wajah yang paling mirip."
                     berhasil = True
                     return render(request, 'photos/test_ai.html', {
                         'pesan': pesan,
@@ -319,7 +325,7 @@ def test_ai(request):
 # 2B. VIEW: CARI FOTO SEJENIS (KF-U05, TANPA UPLOAD ULANG)
 # ==========================================
 def cari_serupa(request, photo_id):
-    threshold_real = 0.86
+    threshold_real = THRESHOLD
     cache_key = f"cari_serupa_{photo_id}_{threshold_real}"
 
     t1_mulai = time.time()
@@ -393,7 +399,8 @@ def ganti_halaman(request):
     if not cached_data:
         return render(request, 'photos/test_ai.html', {
             'pesan': 'Sesi pencarian sudah habis, silakan upload ulang foto.',
-            'berhasil': False
+            'berhasil': False,
+            'waktu_proses': 0,
         })
 
     similarity_map = {item['id']: item['similarity'] for item in cached_data}
@@ -412,11 +419,12 @@ def ganti_halaman(request):
     page_obj = paginator.get_page(page_number)
 
     return render(request, 'photos/test_ai.html', {
-        'pesan': f"Ditemukan {len(hasil_foto_urut)} foto yang paling mirip.",
+        'pesan': f"Ditemukan {len(hasil_foto_urut)} wajah yang paling mirip.",
         'berhasil': True,
         'page_obj': page_obj,
         'page_range': get_page_range(page_obj),
         'hasil_foto': page_obj.object_list,
+        'waktu_proses': 0,
     })
 
 
