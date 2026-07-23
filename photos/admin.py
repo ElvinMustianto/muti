@@ -62,4 +62,13 @@ class PhotoEventAdmin(admin.ModelAdmin):
 
 @admin.register(FaceEmbedding)
 class FaceEmbeddingAdmin(admin.ModelAdmin):
-    list_display = ('id', 'photo')
+    list_display = ('id', 'photo', 'display_face_crop')
+
+    def display_face_crop(self, obj):
+        if not obj.face_image:
+            return "No Crop"
+        return format_html(
+            '<img src="{}" width="60" height="60" style="border-radius:4px; object-fit:cover;" />',
+            obj.face_image.url
+        )
+    display_face_crop.short_description = 'Crop Wajah'

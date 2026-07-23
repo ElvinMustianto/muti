@@ -1,6 +1,9 @@
 import os
 import numpy as np
+from PIL import Image
+from io import BytesIO
 from django.core.management.base import BaseCommand
+from django.core.files.base import ContentFile
 from photos.models import PhotoEvent, FaceEmbedding
 from deepface import DeepFace
 
@@ -35,6 +38,8 @@ class Command(BaseCommand):
                 continue
 
             try:
+                img_pil = Image.open(full_path)
+                
                 # 2. Jalankan AI (MediaPipe BlazeFace + FaceNet)
                 results = DeepFace.represent(
                     img_path=full_path, 
@@ -56,14 +61,33 @@ class Command(BaseCommand):
                 # Mengandalkan log debug agar kita tahu status real-time di terminal
                 self.stdout.write(f"DEBUG: AI mulai memproses foto ID {foto.id} di event {event_folder_name}")
 
+                count = 0
                 for res in results:
                     embedding_vec = np.array(res["embedding"], dtype=np.float32)
-                    FaceEmbedding.objects.create(
+
+                    # Crop wajah dari bbox
+                    bbox = res["facial_area"]
+                    x, y, w, h = bbox['x'], bbox['y'], bbox['w'], bbox['h']
+                    pad_x, pad_y = int(w * 0.2), int(h * 0.2)
+                    x1 = max(0, x - pad_x)
+                    y1 = max(0, y - pad_y)
+                    x2 = min(img_pil.width, x + w + pad_x)
+                    y2 = min(img_pil.height, y + h + pad_y)
+                    face_crop = img_pil.crop((x1, y1, x2, y2))
+
+                    buffer = BytesIO()
+                    face_crop.save(buffer, format='JPEG', quality=90)
+                    crop_filename = f"face_{foto.id}_{count}.jpg"
+
+                    embedding_obj = FaceEmbedding.objects.create(
                         photo=foto, 
+                        bbox_json=bbox,
                         embedding_data=embedding_vec.tobytes()
                     )
+                    embedding_obj.face_image.save(crop_filename, ContentFile(buffer.getvalue()), save=True)
+                    count += 1
                 
-                self.stdout.write(self.style.SUCCESS(f"Sukses: {file_name}"))
+                self.stdout.write(self.style.SUCCESS(f"Sukses: {file_name} ({count} wajah)"))
                 
             except Exception as e:
                 self.stdout.write(self.style.WARNING(f"Gagal memproses {file_name}: {e}"))

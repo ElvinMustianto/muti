@@ -73,6 +73,9 @@ class FaceEmbedding(models.Model):
     # Simpan angka 'identitas' (128/512 angka) hasil Deep Metric Learning
     embedding_data = models.BinaryField(null=True, blank=True) 
 
+    # Crop wajah hasil deteksi
+    face_image = models.ImageField(upload_to='face_crops/', blank=True, null=True)
+
     class Meta:
         app_label = 'photos'
     

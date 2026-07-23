@@ -330,44 +330,25 @@
 
         {# Blok Tampilan Grid Hasil Foto #}
         {% if hasil_foto %}
-           <h3>Hasil Foto Ditemukan:</h3>
+           <div style="display:flex; align-items:center; gap:20px; margin:20px 0 30px 0; flex-wrap:wrap;">
+               {% if selfie_url %}
+               <div style="text-align:center;">
+                   <p style="color:white; font-size:13px; font-weight:600; margin-bottom:8px;">Wajah Anda (Selfie)</p>
+                   <img src="{{ selfie_url }}" style="width:120px; height:120px; object-fit:cover; border-radius:50%; border:3px solid #22c55e; box-shadow:0 4px 15px rgba(0,0,0,0.3);">
+               </div>
+               {% endif %}
+               <h3 style="color:white; margin:0;">Hasil Foto Ditemukan: {{ hasil_foto|length }} wajah mirip</h3>
+           </div>
             <div class="photo-grid">
                 {% for foto in hasil_foto %}
-                    <div class="card-foto">
+                    <div class="card-foto" style="cursor:pointer;" onclick="window.location='/cari-serupa/{{ foto.id }}/'">
                         
-                        <img src="" 
+                        <img src="{{ foto.image_url }}" 
                              id="foto-{{ foto.id }}"
                              alt="Foto Lari" 
                              style="width: 100%; height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 15px; cursor: pointer;" 
-                             onclick="bukaDetailFoto(this.src, '{{ foto.event_name }}', '{{ foto.event_location }}', '{{ foto.event_date }}', '{{ foto.id }}')">
+                             onclick="event.stopPropagation(); bukaDetailFoto(this.src, '{{ foto.event_name }}', '{{ foto.event_location }}', '{{ foto.event_date }}', '{{ foto.id }}')">
 
-                        <script>
-                            (function() {
-                                let urlAsli = "{{ foto.image.url }}";
-                                let namaFile = urlAsli.substring(urlAsli.lastIndexOf('/') + 1);
-                                let namaFileLower = namaFile.toLowerCase();
-                                let srcBaru = "";
-
-                                if (namaFileLower.includes('tiento')) {
-                                    srcBaru = "/media/lomba_lari/tientorun/" + namaFile;
-                                } else if (namaFileLower.includes('colorun')) {
-                                    srcBaru = "/media/lomba_lari/colorun/" + namaFile;
-                                } else if (namaFileLower.includes('carfree') || namaFileLower.includes('cfd')) {
-                                    srcBaru = "/media/lomba_lari/carfreeday/" + namaFile;
-                                } else if (namaFileLower.includes('milo')) {
-                                    srcBaru = "/media/lomba_lari/milo/" + namaFile;
-                                } else if (namaFileLower.includes('merdeka') || namaFileLower.includes('kemerdekaan')) {
-                                    srcBaru = "/media/lomba_lari/kemerdekaan/" + namaFile;
-                                } else if (namaFileLower.includes('ui_eco') || namaFileLower.includes('ecorun')) {
-                                    srcBaru = "/media/lomba_lari/ui_ecorun/" + namaFile;
-                                } else {
-                                    srcBaru = urlAsli.replace('/media/media/', '/media/');
-                                }
-                                
-                                document.getElementById("foto-{{ foto.id }}").src = srcBaru;
-                            })();
-                        </script>
-                        
                         <h5 style="margin: 10px 0 5px 0; color: white; font-size: 16px;">{{ foto.event_name }}</h5>
                         <span style="background:#16a34a; color:white; padding:5px 14px; border-radius:20px; font-size:15px; font-weight:bold; box-shadow: 0 2px 10px rgba(22,163,74,0.4); display:inline-block; margin-top:5px;">
                             {{ foto.similarity }}% Mirip
@@ -380,7 +361,7 @@
 {% if page_obj and page_obj.has_other_pages %}
 <div style="display: flex; justify-content: center; gap: 8px; margin-top: 30px; flex-wrap: wrap;">
     {% if page_obj.has_previous %}
-        <a href="{% url 'ganti_halaman' %}?page={{ page_obj.previous_page_number }}" 
+        <a href="/?page={{ page_obj.previous_page_number }}" 
            style="padding: 8px 14px; border-radius: 8px; background: #f1f2f6; color: #2c3e50; text-decoration: none; font-weight: bold;">&laquo; Prev</a>
     {% endif %}
 
@@ -388,13 +369,13 @@
         {% if num == page_obj.number %}
             <span style="padding: 8px 14px; border-radius: 8px; background: #27ae60; color: white; font-weight: bold;">{{ num }}</span>
         {% else %}
-            <a href="{% url 'ganti_halaman' %}?page={{ num }}" 
+            <a href="/?page={{ num }}" 
                style="padding: 8px 14px; border-radius: 8px; background: #f1f2f6; color: #2c3e50; text-decoration: none; font-weight: bold;">{{ num }}</a>
         {% endif %}
     {% endfor %}
 
     {% if page_obj.has_next %}
-        <a href="{% url 'ganti_halaman' %}?page={{ page_obj.next_page_number }}" 
+        <a href="/?page={{ page_obj.next_page_number }}" 
            style="padding: 8px 14px; border-radius: 8px; background: #f1f2f6; color: #2c3e50; text-decoration: none; font-weight: bold;">Next &raquo;</a>
     {% endif %}
 </div>
